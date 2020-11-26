@@ -2,7 +2,6 @@ libfcrypto is a library for encryption formats.
 
 Project information:
 
-
 * Status: alpha
 * Licence: LGPLv3+
 
