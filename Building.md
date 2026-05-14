@@ -544,6 +544,6 @@ python -m build --outdir=dist --wheel
 To install the wheel:
 
 ```
-python -m pip install --find-links=dist --no-index libfwnt-python
+python -m pip install --find-links=dist --no-index libfcrypto-python
 ```
 
