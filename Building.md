@@ -14,22 +14,57 @@ Or directly packaged with different package managers:
 * [Using Debian package tools (DEB)](Building#using-debian-package-tools-deb)
 * [Using RedHat package tools (RPM)](Building#using-redhat-package-tools-rpm)
 * [Using macOS pkgbuild](Building#using-macos-pkgbuild)
+* [Building a Python wheel](Building#python-wheel)
 
 # Getting the source
 ## Source distribution package
+
 To retrieve the source distribution package go to the [downloads](https://github.com/libyal/libfcrypto/releases) page and download the file named:
+
 ```
 libfcrypto-alpha-<version>.tar.gz
 ```
 
 To extract the source distribution package run:
+
 ```
 tar xfv libfcrypto-alpha-<version>.tar.gz
 ```
 
 This will create the source directory:
+
 ```
 libfcrypto-<version>
+```
+
+### Verification
+
+The source distribution package can be verified with the corresponding .asc file:
+
+```
+gpg --verify libfcrypto-alpha-<version>.tar.gz.asc libfcrypto-alpha-<version>.tar.gz
+```
+
+Where the corresponding public key can be found on [keyserver.ubuntu.com](http://keyserver.ubuntu.com:11371/pks/lookup?fingerprint=on&op=index&search=0x0ED9020DA90D3F6E70BD3945D9625E5D7AD0177E)
+
+A successful verification will look similar to:
+
+```
+gpg: Signature made Sun 01 Jan 2017 09:28:04 AM CET using RSA key ID 7AD0177E
+gpg: lookup_hashtable failed: eof
+gpg: Good signature from "Joachim Metz <joachim.metz@gmail.com>"
+gpg: lookup_hashtable failed: eof
+gpg: WARNING: This key is not certified with a trusted signature!
+gpg:          There is no indication that the signature belongs to the owner.
+Primary key fingerprint: 0ED9 020D A90D 3F6E 70BD  3945 D962 5E5D 7AD0 177E
+```
+
+An unsuccessful verification will look similar to:
+
+```
+gpg: Signature made Sun 01 Jan 2017 09:28:04 AM CET using RSA key ID 7AD0177E
+gpg: lookup_hashtable failed: eof
+gpg: BAD signature from "Joachim Metz <joachim.metz@gmail.com>"
 ```
 
 ## Git
@@ -124,6 +159,19 @@ To make a static library add --enable-shared=no to configure, .e.g:
 ./configure --enable-shared=no
 ```
 
+## Python-bindings
+To compile the Python-bindings you'll need the Python development files.
+
+Make sure that on:
+
+* a Linux machine, you have python3-dev (Debian-based) or python3-devel (RedHat-based), and python3-setuptools (since m4/python.m4 uses distutils) installed.
+* a macOS machine, XCode if you're using a different Python source tree see macOS notes below.
+
+Adding --enable-python when running ./configure will enable the Python-bindings to be build.
+```
+./configure --enable-python
+```
+
 ## Cygwin
 If you want to use Cygwin to build libfcrypto make sure to have the following packages installed:
 
@@ -154,6 +202,25 @@ To be able to use the DLL on other systems than the build system you'll also nee
 ## macOS
 ### libtoolize
 If you find that libtoolize is missing use glibtoolize instead.
+
+### Python-bindings
+macOS comes with multiple platform specific build Python versions. If you install a different version of Python on macOS make sure that when building and running the Python-bindings you're using the correct version otherwise it will likely result in one of the following errors:
+```
+Fatal Python error: Interpreter not initialized (version mismatch?)
+```
+
+```
+Fatal Python error: PyThreadState_Get: no current thread
+```
+
+To build against a specific version you can tell configure where to look:
+```
+CFLAGS=-I/Library/Frameworks/Python.framework/Versions/2.7/include/ \
+LDFLAGS=-L/Library/Frameworks/Python.framework/Versions/2.7/lib/ \
+./configure --enable-python --with-pyprefix
+```
+
+Adding --with-pyprefix tells configure to use Python to determine where to install the Python-bindings.
 
 ## Sun Solaris
 To build libfcrypto on Sun Solaris make sure that /usr/ccs/bin and /usr/sfw/bin are defined in the PATH environment variable.
@@ -247,6 +314,22 @@ Note that if you want to build libfcrypto from source checked out of git with Vi
 You can create distribution package by running: "make dist".
 
 
+## Python-bindings
+
+To compile the pyfcrypto Python-bindings you'll need the Python development files which are part of the Python.org Windows installer package.
+
+The Microsoft Visual Studio files are configured to look in:
+
+```
+C:\Python3.12\
+```
+
+If you want to have the Python development files in a different location you'll have to change the pyfcrypto Microsoft Visual Studio settings.
+
+Note that the VSDebug build of the Python-bindings will fail since the Python development files do not come with python3.12_d.lib.
+
+If you do not intend to build the Python-bindings you can safely ignore build errors regarding: pyfcrypto.
+
 ## Building
 Open the file:
 ```
@@ -318,15 +401,15 @@ Configuration Properties -> General -> Platform Toolset
 
 Into "Windows7.1SDK" or equivalent.
 
-### msvscpp-convert script
+### msvscpp_convert script
 
 If you've Python installed on your Visual Studio build machine you can try
-running [msvscpp-convert](https://github.com/libyal/vstools/wiki/msvscpp-convert-script)
+running [msvscpp_convert](https://github.com/libyal/vstools/wiki/msvscpp-convert-script)
 to convert the Visual Studio 2008 solution files to 2010 format and add the x64
 settings for you with the option `--extend-with-x64`.
 
 ```
-msvscpp-convert.py --extend-with-x64 --output-format 2010 msvscpp\libfcrypto.sln
+msvscpp_convert.py --extend-with-x64 --output-format 2010 msvscpp\libfcrypto.sln
 ```
 
 This will create a subdirectory named vs2010 which contains the Visual Studio
@@ -335,22 +418,26 @@ This will create a subdirectory named vs2010 which contains the Visual Studio
 # Using Debian package tools (DEB)
 
 To build libfcrypto using the Debian package tools make sure you have the following packages installed:
+
 ```
-sudo apt install build-essential debhelper fakeroot autotools-dev 
+sudo apt install autotools-dev build-essential debhelper dh-autoreconf dh-python fakeroot pkg-config python3-dev python3-setuptools
 ```
 
 If you downloaded the source using git make sure to run ./configure at least once to generate the dpkg packaging files.
 
 To build the Debian packages change into the source directory and run:
+
 ```
 cp -rf dpkg debian
 dpkg-buildpackage -rfakeroot
 ```
 
 This will create the following files in the parent directory:
+
 ```
 libfcrypto_<version>-1_<arch>.deb
 libfcrypto-dev_<version>-1_<arch>.deb
+libfcrypto-python3_<version>-1_<arch>.deb
 ```
 
 To install, e.g. the library:
@@ -365,6 +452,7 @@ dpkg-source: error: can't build with source format '3.0 (quilt)': no upstream ta
 ```
 
 This means dpkg-buildpackage cannot find the source distribution package. Make sure it is provided as:
+
 ```
 ../libfcrypto-<version>.orig.tar.gz
 ```
@@ -372,7 +460,7 @@ This means dpkg-buildpackage cannot find the source distribution package. Make s
 # Using RedHat package tools (RPM)
 To build libfcrypto using the RedHat package tools make sure you have the following packages installed:
 ```
-dnf install rpm-build 
+dnf install rpm-build python3-devel
 ```
 
 To build:
@@ -385,6 +473,7 @@ This will create the following files in the rpmbuild directory:
 ```
 ~/rpmbuild/RPMS/<arch>/libfcrypto-<version>-1.<arch>.rpm
 ~/rpmbuild/RPMS/<arch>/libfcrypto-devel-<version>-1.<arch>.rpm
+~/rpmbuild/RPMS/<arch>/libfcrypto-python3-<version>-1.<arch>.rpm
 ~/rpmbuild/SRPMS/libfcrypto-<version>-1.src.rpm
 ```
 
@@ -400,7 +489,7 @@ The following instructions show how to build libfcrypto.pkg and libfcrypto.dmg f
 
 First build libfcrypto:
 ```
-./configure --prefix=/usr/local
+./configure --prefix=/usr/local --enable-python --with-pyprefix
 make
 ```
 
@@ -414,7 +503,7 @@ make install DESTDIR=$PWD/tmp
 This will make sure that library paths in the dylib file is set correctly for distribution.
 This is not the case when you use:
 ```
-./configure --prefix=$PWD/tmp
+./configure --prefix=$PWD/tmp --enable-python --with-pyprefix
 ```
 
 You can check the library paths in the dylib by running:
