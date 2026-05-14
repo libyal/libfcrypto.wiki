@@ -532,3 +532,18 @@ To create a distributable disk image:
 hdiutil create ../libfcrypto-<version>.dmg -srcfolder ../libfcrypto-<version>.pkg -fs HFS+
 ```
 
+# Building a Python wheel
+The Python build module can be used to create a Python wheel.
+
+To create a wheel in the dist sub directory:
+
+```
+python -m build --outdir=dist --wheel
+```
+
+To install the wheel:
+
+```
+python -m pip install --find-links=dist --no-index libfwnt-python
+```
+
